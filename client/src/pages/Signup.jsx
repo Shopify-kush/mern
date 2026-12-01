@@ -7,15 +7,18 @@ export default function Signup() {
   return (
     <AuthForm
       title="Create account"
+      tagline="Join and start building full-stack apps with MongoDB, Express, React and Node."
       submitLabel="Sign up"
       fields={[
         { name: 'name', label: 'Name', type: 'text', autoComplete: 'name' },
         { name: 'email', label: 'Email', type: 'email', autoComplete: 'email' },
         { name: 'password', label: 'Password (min 8 characters)', type: 'password', autoComplete: 'new-password', minLength: 8 },
+        { name: 'confirmPassword', label: 'Confirm password', type: 'password', autoComplete: 'new-password', minLength: 8 },
       ]}
-      onSubmit={async (values) => {
-        await api('/auth/signup', { method: 'POST', body: values })
-        // Send the user to log in, with a success message shown on the login page
+      onSubmit={async ({ name, email, password, confirmPassword }) => {
+        if (password !== confirmPassword) throw new Error('Passwords do not match')
+        // confirmPassword is only checked here; the server only needs the password itself
+        await api('/auth/signup', { method: 'POST', body: { name, email, password } })
         navigate('/login', { state: { notice: 'Account created! Please log in.' } })
       }}
       footer={{ text: 'Already have an account?', link: 'Log in', to: '/login' }}

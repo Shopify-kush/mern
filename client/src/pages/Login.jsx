@@ -7,7 +7,8 @@ export default function Login({ setUser }) {
   const { state } = useLocation()
   return (
     <AuthForm
-      title="Log in"
+      title="Welcome back"
+      tagline="Log in to pick up where you left off on your MERN journey."
       notice={state?.notice}
       submitLabel="Log in"
       fields={[

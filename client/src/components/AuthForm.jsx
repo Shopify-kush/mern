@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 
-// Shared layout for the Login and Signup pages
-export default function AuthForm({ title, fields, submitLabel, onSubmit, footer, notice }) {
+// Shared layout for the Login and Signup pages: bold orange panel on the left, form on the right
+export default function AuthForm({ title, tagline, fields, submitLabel, onSubmit, footer, notice }) {
   const [values, setValues] = useState({})
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
@@ -21,40 +21,61 @@ export default function AuthForm({ title, fields, submitLabel, onSubmit, footer,
   }
 
   return (
-    <main className="min-h-screen flex items-center justify-center bg-slate-100 px-4">
-      <form onSubmit={handleSubmit} className="w-full max-w-sm bg-white rounded-2xl shadow p-8 space-y-4">
-        <h1 className="text-2xl font-bold text-slate-900">{title}</h1>
+    <main className="grid min-h-screen lg:grid-cols-2">
+      {/* Brand panel (hidden on small screens to keep the form first) */}
+      <section className="relative hidden overflow-hidden bg-accent p-12 text-ink lg:flex lg:flex-col lg:justify-between">
+        <Link to="/" className="font-display text-3xl uppercase tracking-wide">MERN/App</Link>
+        <h2 className="font-display text-8xl uppercase leading-[0.9] xl:text-9xl">
+          Build.<br />Ship.<br />Repeat.
+        </h2>
+        <p className="max-w-sm text-lg font-medium">{tagline}</p>
+        <div aria-hidden="true" className="absolute -right-24 -bottom-24 h-96 w-96 rounded-full border-[40px] border-ink/10" />
+      </section>
 
-        {fields.map((f) => (
-          <label key={f.name} className="block">
-            <span className="text-sm font-medium text-slate-700">{f.label}</span>
-            <input
-              type={f.type}
-              name={f.name}
-              autoComplete={f.autoComplete}
-              required
-              minLength={f.minLength}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-              onChange={(e) => setValues({ ...values, [f.name]: e.target.value })}
-            />
-          </label>
-        ))}
+      {/* Form */}
+      <section className="flex items-center justify-center px-4 py-12 sm:px-8">
+        <form onSubmit={handleSubmit} className="w-full max-w-md space-y-5">
+          <Link to="/" className="font-display text-2xl uppercase lg:hidden">MERN/App</Link>
+          <h1 className="font-display text-5xl uppercase leading-none sm:text-6xl">{title}</h1>
 
-        {notice && <p className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-700">{notice}</p>}
+          {notice && (
+            <p className="border-2 border-ink bg-emerald-200 px-4 py-3 text-sm font-semibold">{notice}</p>
+          )}
 
-        {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
+          {fields.map((f) => (
+            <label key={f.name} className="block">
+              <span className="text-xs font-bold uppercase tracking-widest">{f.label}</span>
+              <input
+                type={f.type}
+                name={f.name}
+                autoComplete={f.autoComplete}
+                required
+                minLength={f.minLength}
+                className="mt-2 w-full border-2 border-ink bg-white px-4 py-3 text-base outline-none transition focus:shadow-[4px_4px_0_0_var(--color-ink)]"
+                onChange={(e) => setValues({ ...values, [f.name]: e.target.value })}
+              />
+            </label>
+          ))}
 
-        <button
-          disabled={loading}
-          className="w-full rounded-lg bg-indigo-600 py-2 font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
-        >
-          {loading ? 'Please wait...' : submitLabel}
-        </button>
+          {error && (
+            <p role="alert" className="border-2 border-ink bg-red-200 px-4 py-3 text-sm font-semibold">{error}</p>
+          )}
 
-        <p className="text-sm text-slate-600 text-center">
-          {footer.text} <Link to={footer.to} className="text-indigo-600 font-medium hover:underline">{footer.link}</Link>
-        </p>
-      </form>
+          <button
+            disabled={loading}
+            className="w-full border-2 border-ink bg-ink py-4 font-display text-xl uppercase tracking-wider text-cream shadow-[6px_6px_0_0_var(--color-accent)] transition hover:-translate-y-0.5 hover:shadow-[8px_8px_0_0_var(--color-accent)] disabled:opacity-60"
+          >
+            {loading ? 'Please wait...' : submitLabel}
+          </button>
+
+          <p className="text-sm">
+            {footer.text}{' '}
+            <Link to={footer.to} className="font-bold underline decoration-accent decoration-2 underline-offset-4 hover:text-accent">
+              {footer.link}
+            </Link>
+          </p>
+        </form>
+      </section>
     </main>
   )
 }
