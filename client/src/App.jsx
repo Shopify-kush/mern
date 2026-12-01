@@ -1,21 +1,30 @@
 import { useEffect, useState } from 'react'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { api } from './api'
+import Login from './pages/Login'
+import Signup from './pages/Signup'
+import Dashboard from './pages/Dashboard'
 
 export default function App() {
-  const [status, setStatus] = useState('checking...')
+  // undefined = still checking, null = logged out, object = logged-in user
+  const [user, setUser] = useState(undefined)
 
   useEffect(() => {
-    fetch('/api/health')
-      .then((res) => res.json())
-      .then((data) => setStatus(data.message))
-      .catch(() => setStatus('API not reachable'))
+    api('/auth/me').then(setUser).catch(() => setUser(null))
   }, [])
 
+  if (user === undefined) {
+    return <p className="min-h-screen flex items-center justify-center text-slate-500">Loading...</p>
+  }
+
   return (
-    <main className="min-h-screen flex flex-col items-center justify-center gap-4 bg-slate-900 text-white">
-      <h1 className="text-4xl font-bold">MERN + Tailwind</h1>
-      <p className="text-slate-300">
-        API status: <span className="font-semibold text-emerald-400">{status}</span>
-      </p>
-    </main>
+    <BrowserRouter>
+      <Routes>
+        <Route path="/signup" element={user ? <Navigate to="/dashboard" /> : <Signup setUser={setUser} />} />
+        <Route path="/login" element={user ? <Navigate to="/dashboard" /> : <Login setUser={setUser} />} />
+        <Route path="/dashboard" element={user ? <Dashboard user={user} setUser={setUser} /> : <Navigate to="/login" />} />
+        <Route path="*" element={<Navigate to={user ? '/dashboard' : '/login'} />} />
+      </Routes>
+    </BrowserRouter>
   )
 }

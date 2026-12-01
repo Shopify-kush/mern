@@ -1,6 +1,7 @@
 import express from 'express'
 import { connectDB } from './config/db.js'
 import notesRouter from './routes/notes.js'
+import authRouter from './routes/auth.js'
 
 const app = express()
 app.use(express.json())
@@ -17,6 +18,7 @@ app.use('/api', async (req, res, next) => {
   }
 })
 app.use('/api/notes', notesRouter)
+app.use('/api/auth', authRouter)
 
 app.use((err, req, res, next) => {
   console.error(err)
