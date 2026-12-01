@@ -10,7 +10,7 @@ const call = async (p, body, cookie) => {
 }
 const email = `test_${Date.now()}@example.com`
 try {
-  const su = await call('/signup', { name: 'Test', email, password: 'secret123' }); console.log('signup', su.status, su.data.name); assert.equal(su.status, 201)
+  const su = await call('/signup', { name: 'Test', email, password: 'secret123' }); console.log('signup', su.status, su.data.name); assert.equal(su.status, 201); assert.equal(su.cookie, undefined, 'signup must not log the user in')
   const dup = await call('/signup', { name: 'Test', email, password: 'secret123' }); console.log('duplicate signup', dup.status, dup.data.message); assert.equal(dup.status, 409)
   const short = await call('/signup', { name: 'T', email: 'x' + email, password: '123' }); console.log('short password', short.status); assert.equal(short.status, 400)
   const bad = await call('/login', { email, password: 'wrongpass' }); console.log('wrong password', bad.status, bad.data.message); assert.equal(bad.status, 401)

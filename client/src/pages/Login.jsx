@@ -1,12 +1,14 @@
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import AuthForm from '../components/AuthForm'
 import { api } from '../api'
 
 export default function Login({ setUser }) {
   const navigate = useNavigate()
+  const { state } = useLocation()
   return (
     <AuthForm
       title="Log in"
+      notice={state?.notice}
       submitLabel="Log in"
       fields={[
         { name: 'email', label: 'Email', type: 'email', autoComplete: 'email' },
@@ -14,7 +16,7 @@ export default function Login({ setUser }) {
       ]}
       onSubmit={async (values) => {
         setUser(await api('/auth/login', { method: 'POST', body: values }))
-        navigate('/dashboard')
+        navigate('/')
       }}
       footer={{ text: "Don't have an account?", link: 'Sign up', to: '/signup' }}
     />

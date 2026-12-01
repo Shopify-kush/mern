@@ -17,7 +17,7 @@ function sendLoginCookie(res, userId) {
   })
 }
 
-const publicUser = (u) => ({ id: u._id, name: u.name, email: u.email })
+const publicUser = (u) => ({ id: u._id, name: u.name, email: u.email, createdAt: u.createdAt })
 
 router.post('/signup', async (req, res) => {
   const { name, email, password } = req.body ?? {}
@@ -31,7 +31,7 @@ router.post('/signup', async (req, res) => {
     return res.status(409).json({ message: 'An account with this email already exists' })
   }
   const user = await User.create({ name, email, password: await bcrypt.hash(password, 10) })
-  sendLoginCookie(res, user._id)
+  // No login cookie here: after signup the user is sent to the login page to log in
   res.status(201).json(publicUser(user))
 })
 

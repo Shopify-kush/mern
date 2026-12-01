@@ -2,7 +2,7 @@ import { useNavigate } from 'react-router-dom'
 import AuthForm from '../components/AuthForm'
 import { api } from '../api'
 
-export default function Signup({ setUser }) {
+export default function Signup() {
   const navigate = useNavigate()
   return (
     <AuthForm
@@ -14,8 +14,9 @@ export default function Signup({ setUser }) {
         { name: 'password', label: 'Password (min 8 characters)', type: 'password', autoComplete: 'new-password', minLength: 8 },
       ]}
       onSubmit={async (values) => {
-        setUser(await api('/auth/signup', { method: 'POST', body: values }))
-        navigate('/dashboard')
+        await api('/auth/signup', { method: 'POST', body: values })
+        // Send the user to log in, with a success message shown on the login page
+        navigate('/login', { state: { notice: 'Account created! Please log in.' } })
       }}
       footer={{ text: 'Already have an account?', link: 'Log in', to: '/login' }}
     />

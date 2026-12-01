@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 
 // Shared layout for the Login and Signup pages
-export default function AuthForm({ title, fields, submitLabel, onSubmit, footer }) {
+export default function AuthForm({ title, fields, submitLabel, onSubmit, footer, notice }) {
   const [values, setValues] = useState({})
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
@@ -39,6 +39,8 @@ export default function AuthForm({ title, fields, submitLabel, onSubmit, footer 
             />
           </label>
         ))}
+
+        {notice && <p className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-700">{notice}</p>}
 
         {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
 
