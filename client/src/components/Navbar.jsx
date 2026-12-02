@@ -3,11 +3,11 @@ import { api } from '../api'
 import { BRAND } from '../constants'
 
 const LINKS = [
-  { to: '/', label: 'Home' },
-  { to: '/prospects', label: 'Prospects' },
+  { to: '/admin', label: 'Dashboard' },
+  { to: '/admin/prospects', label: 'Prospects' },
 ]
 
-// Shared top bar for logged-in pages
+// Top bar for the admin area (logged-in team members only)
 export default function Navbar({ user, setUser }) {
   const navigate = useNavigate()
 
@@ -20,7 +20,10 @@ export default function Navbar({ user, setUser }) {
   return (
     <header className="sticky top-0 z-20 border-b-2 border-ink bg-cream">
       <nav className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-4 sm:gap-4 sm:px-6">
-        <NavLink to="/" className="shrink-0 font-display text-lg uppercase tracking-wide sm:text-2xl">{BRAND}</NavLink>
+        <NavLink to="/admin" className="flex shrink-0 items-center gap-2 font-display text-lg uppercase tracking-wide sm:text-2xl">
+          {BRAND}
+          <span className="bg-ink px-1.5 py-0.5 font-sans text-[10px] font-bold tracking-widest text-cream">Admin</span>
+        </NavLink>
         <div className="flex items-center gap-3 text-[11px] font-bold uppercase tracking-wider sm:gap-8 sm:text-sm sm:tracking-widest">
           {LINKS.map((link) => (
             <NavLink
@@ -36,6 +39,7 @@ export default function Navbar({ user, setUser }) {
           ))}
         </div>
         <div className="flex items-center gap-3">
+          <a href="/" className="hidden text-xs font-bold uppercase tracking-widest hover:text-accent md:block">View site ↗</a>
           <span
             aria-hidden="true"
             className="hidden h-10 w-10 items-center justify-center border-2 border-ink bg-accent font-display text-lg sm:flex"

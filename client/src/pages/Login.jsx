@@ -7,7 +7,7 @@ export default function Login({ setUser }) {
   const { state } = useLocation()
   return (
     <AuthForm
-      title="Welcome back"
+      title="Team login"
       tagline="Log in to manage your leads, prospects and client projects."
       notice={state?.notice}
       submitLabel="Log in"
@@ -17,9 +17,9 @@ export default function Login({ setUser }) {
       ]}
       onSubmit={async (values) => {
         setUser(await api('/auth/login', { method: 'POST', body: values }))
-        navigate('/')
+        navigate('/admin')
       }}
-      footer={{ text: "Don't have an account?", link: 'Sign up', to: '/signup' }}
+      footer={{ text: 'Not on the team?', link: '← Back to website', to: '/' }}
     />
   )
 }

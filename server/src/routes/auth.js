@@ -25,27 +25,8 @@ function sendLoginCookie(res, userId) {
 
 const invalid = (res, message) => fail(res, 400, message, 'VALIDATION_ERROR')
 
-const publicUser = (u) => ({ id: u._id, name: u.name, email: u.email, createdAt: u.createdAt })
-
-router.post('/signup', rateLimit({ name: 'signup', max: 5, windowMs: 60 * MINUTE }), async (req, res) => {
-  const name = str(req.body?.name)
-  const email = str(req.body?.email).toLowerCase()
-  const password = typeof req.body?.password === 'string' ? req.body.password : ''
-
-  if (!name || !email || !password) return invalid(res, 'Name, email and password are required')
-  if (name.length > 60) return invalid(res, 'Name must be at most 60 characters')
-  if (email.length > 254 || !/^\S+@\S+\.\S+$/.test(email)) return invalid(res, 'Enter a valid email')
-  if (password.length < 8) return invalid(res, 'Password must be at least 8 characters')
-  // bcrypt only uses the first 72 bytes; longer passwords would be silently cut
-  if (Buffer.byteLength(password) > 72) return invalid(res, 'Password must be at most 72 characters')
-
-  if (await User.exists({ email })) {
-    return fail(res, 409, 'An account with this email already exists', 'EMAIL_TAKEN')
-  }
-  const user = await User.create({ name, email, password: await bcrypt.hash(password, 10) })
-  // No login cookie here: after signup the user is sent to the login page to log in
-  ok(res, publicUser(user), 201)
-})
+// Public signup is closed: accounts are created by an admin (team management comes in a later phase)
+const publicUser = (u) => ({ id: u._id, name: u.name, email: u.email, role: u.role ?? null, createdAt: u.createdAt })
 
 router.post('/login', rateLimit({ name: 'login', max: 10, windowMs: 15 * MINUTE }), async (req, res) => {
   const email = str(req.body?.email).toLowerCase()

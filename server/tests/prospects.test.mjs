@@ -2,10 +2,6 @@
 import assert from 'node:assert'
 import { normalizeWebsite } from '../src/utils/validate.js'
 
-if (!/_(dev|test)$/.test(process.env.MONGODB_DB ?? '')) {
-  throw new Error(`Refusing to run tests against database "${process.env.MONGODB_DB}". Use a *_dev or *_test database.`)
-}
-
 const check = (label, actual, expected) => {
   assert.deepEqual(actual, expected, label)
   console.log('✓', label)
@@ -19,28 +15,16 @@ for (const bad of ['', 'localhost', '127.0.0.1', 'http://[::1]/', 'javascript:al
 }
 
 // --- API checks ---
-const { default: app } = await import('../src/app.js')
-const { default: User } = await import('../src/models/User.js')
+const { app, RateLimit, createUser, cleanupTestUsers, client } = await import('./helpers.mjs')
 const { default: Prospect } = await import('../src/models/Prospect.js')
-const { default: RateLimit } = await import('../src/models/RateLimit.js')
-const { connectDB } = await import('../src/config/db.js')
-await connectDB()
 await Prospect.syncIndexes() // make sure the unique { owner, domain } index exists before testing duplicates
 await RateLimit.deleteMany({})
 
 const server = app.listen(5058)
-const B = 'http://localhost:5058/api'
-const call = async (method, path, body, cookie) => {
-  const r = await fetch(B + path, {
-    method,
-    headers: { 'Content-Type': 'application/json', ...(cookie && { cookie }) },
-    body: body && JSON.stringify(body),
-  })
-  return { status: r.status, json: await r.json(), cookie: r.headers.get('set-cookie')?.split(';')[0] }
-}
+const request = client(5058)
+const call = async (method, path, body, cookie) => request(method, path, body, { cookie })
 async function makeUser(tag) {
-  const email = `test_${tag}_${Date.now()}@example.com`
-  await call('POST', '/auth/signup', { name: tag, email, password: 'secret123' })
+  const email = await createUser(tag, 'team')
   return (await call('POST', '/auth/login', { email, password: 'secret123' })).cookie
 }
 
@@ -78,6 +62,10 @@ try {
   check('pagination: page 2 of 2 has 1 item', [page2.pages, page2.items.length], [2, 1])
   check('bob sees only his own prospect', (await call('GET', '/prospects', null, bob)).json.data.total, 1)
 
+  const stats = (await call('GET', '/prospects/stats', null, alice)).json.data
+  check('stats: total and per-status counts', [stats.total, stats.byStatus.Qualified, stats.byStatus.Contacted, stats.byStatus.New], [4, 2, 1, 1])
+  check("stats only count the user's own prospects", (await call('GET', '/prospects/stats', null, bob)).json.data.total, 1)
+
   // UPDATE
   const upd = await call('PATCH', `/prospects/${id}`, { status: 'Contacted', industry: 'Bakery' }, alice)
   check('update status and industry → 200', [upd.status, upd.json.data.status, upd.json.data.industry], [200, 'Contacted', 'Bakery'])
@@ -95,13 +83,7 @@ try {
 
   console.log('ALL PROSPECT TESTS PASSED')
 } finally {
-  const users = await User.find({ email: new RegExp(`^test_(alice|bob)_\\d+@example\\.com$`) })
-  // One by one, because sanitizeFilter (rightly) neutralises operators like $in in filters
-  for (const u of users) {
-    await Prospect.deleteMany({ owner: u._id })
-    await u.deleteOne()
-  }
-  await RateLimit.deleteMany({})
+  await cleanupTestUsers((u) => Prospect.deleteMany({ owner: u._id }))
   server.close()
   process.exit(process.exitCode ?? 0)
 }

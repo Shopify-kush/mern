@@ -1,4 +1,5 @@
 import { Router } from 'express'
+import mongoose from 'mongoose'
 import Prospect, { STATUSES } from '../models/Prospect.js'
 import { ok, fail } from '../utils/respond.js'
 import { str, normalizeWebsite, escapeRegex } from '../utils/validate.js'
@@ -78,6 +79,15 @@ router.get('/', async (req, res) => {
     Prospect.countDocuments(filter),
   ])
   ok(res, { items, total, page, pages: Math.max(1, Math.ceil(total / limit)) })
+})
+
+// STATS: GET /api/prospects/stats → { total, byStatus: { New: 3, Qualified: 1, ... } }
+// One grouped query instead of one request per status (the dashboard uses this).
+router.get('/stats', async (req, res) => {
+  const owner = mongoose.Types.ObjectId.createFromHexString(req.userId) // aggregate() doesn't auto-convert ids
+  const groups = await Prospect.aggregate([{ $match: { owner } }, { $group: { _id: '$status', count: { $sum: 1 } } }])
+  const byStatus = Object.fromEntries(STATUSES.map((s) => [s, groups.find((g) => g._id === s)?.count ?? 0]))
+  ok(res, { total: groups.reduce((sum, g) => sum + g.count, 0), byStatus })
 })
 
 // UPDATE: PATCH /api/prospects/:id   (send only the fields you want to change)

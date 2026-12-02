@@ -1,81 +1,60 @@
 // Run with: npm test
-// Uses the database named in MONGODB_DB and refuses to run against anything that isn't a dev/test database.
-import assert from 'node:assert'
+import { app, User, RateLimit, createUser, cleanupTestUsers, client, check } from './helpers.mjs'
 
-if (!/_(dev|test)$/.test(process.env.MONGODB_DB ?? '')) {
-  throw new Error(`Refusing to run tests against database "${process.env.MONGODB_DB}". Use a *_dev or *_test database.`)
-}
-
-const { default: app } = await import('../src/app.js')
-const { default: User } = await import('../src/models/User.js')
-const { default: RateLimit } = await import('../src/models/RateLimit.js')
-const { connectDB } = await import('../src/config/db.js')
-
-await connectDB()
-await RateLimit.deleteMany({}) // start every run with fresh rate-limit counters
-
+await RateLimit.deleteMany({}) // fresh rate-limit counters
 const server = app.listen(5056)
-const B = 'http://localhost:5056/api'
-const call = async (path, body, { cookie, raw } = {}) => {
-  const r = await fetch(B + path, {
-    method: body !== undefined || raw ? 'POST' : 'GET',
-    headers: { 'Content-Type': 'application/json', ...(cookie && { cookie }) },
-    body: raw ?? (body !== undefined ? JSON.stringify(body) : undefined),
-  })
-  return { status: r.status, json: await r.json(), cookie: r.headers.get('set-cookie')?.split(';')[0] }
-}
-const check = (label, actual, expected) => {
-  assert.equal(actual, expected, label)
-  console.log('✓', label)
-}
+const call = client(5056)
+const login = async (email, password = 'secret123') => call('POST', '/auth/login', { email, password })
 
-const email = `test_${Date.now()}@example.com`
 try {
-  // Signup
-  const su = await call('/auth/signup', { name: 'Test', email, password: 'secret123' })
-  check('signup → 201', su.status, 201)
-  check('signup response uses { data }', su.json.data.email, email)
-  check('signup does not log the user in', su.cookie, undefined)
-  check('duplicate signup → 409', (await call('/auth/signup', { name: 'Test', email, password: 'secret123' })).status, 409)
+  const adminEmail = await createUser('admin', 'admin')
+  const teamEmail = await createUser('team', 'team')
+  const noRoleEmail = await createUser('norole', undefined)
 
-  // Validation: bad input must give 400, never 500
-  const bad = await call('/auth/signup', { name: 'T', email: 'x' + email, password: '123' })
-  check('short password → 400', bad.status, 400)
-  check('error response uses { error: { message, code } }', bad.json.error.code, 'VALIDATION_ERROR')
-  check('name over 60 chars → 400', (await call('/auth/signup', { name: 'x'.repeat(61), email: 'y' + email, password: 'secret123' })).status, 400)
+  // Signup is closed
+  check('public signup route is gone → 404', (await call('POST', '/auth/signup', { name: 'X', email: 'x@example.com', password: 'secret123' })).status, 404)
 
-  // Login (run before the rate-limit test below uses up the login allowance)
-  check('login with object email (NoSQL injection shape) → 400', (await call('/auth/login', { email: { $gt: '' }, password: 'x' })).status, 400)
-  check('malformed JSON → 400', (await call('/auth/login', undefined, { raw: '{bad json' })).status, 400)
-  check('wrong password → 401', (await call('/auth/login', { email, password: 'wrongpass' })).status, 401)
-  const login = await call('/auth/login', { email, password: 'secret123' })
-  check('correct login → 200 with cookie', login.status === 200 && !!login.cookie, true)
+  // Validation: bad input gives 400, never 500
+  check('login with object email (NoSQL injection shape) → 400', (await call('POST', '/auth/login', { email: { $gt: '' }, password: 'x' })).status, 400)
+  check('malformed JSON → 400', (await call('POST', '/auth/login', null, { raw: '{bad json' })).status, 400)
+  const missing = await call('POST', '/auth/login', { email: adminEmail })
+  check('missing password → 400 with { error: { message, code } }', [missing.status, missing.json.error.code], [400, 'VALIDATION_ERROR'])
 
-  // Session
-  const me = await call('/auth/me', undefined, { cookie: login.cookie })
-  check('/me with cookie → 200', me.status, 200)
+  // Login and session
+  check('wrong password → 401', (await login(adminEmail, 'wrongpass')).status, 401)
+  const admin = await login(adminEmail)
+  check('correct login → 200 with cookie', admin.status === 200 && !!admin.cookie, true)
+  const me = await call('GET', '/auth/me', null, { cookie: admin.cookie })
+  check('/me returns the role', me.json.data.role, 'admin')
   check('/me never returns the password', 'password' in me.json.data, false)
-  check('/me without cookie → 401', (await call('/auth/me')).status, 401)
-  const stored = await User.findOne({ email }).select('+password')
+  check('/me without cookie → 401', (await call('GET', '/auth/me')).status, 401)
+  const stored = await User.findOne({ email: adminEmail }).select('+password')
   check('password is stored as a bcrypt hash', stored.password.startsWith('$2'), true)
 
-  // Removed / unknown routes
-  check('old public notes API is gone → 404', (await call('/notes')).status, 404)
+  // Roles: only staff (admin, team) can use the admin APIs
+  const team = await login(teamEmail)
+  const noRole = await login(noRoleEmail)
+  check('account without role can log in', noRole.status, 200)
+  check('/me shows role null for it', (await call('GET', '/auth/me', null, { cookie: noRole.cookie })).json.data.role, null)
+  check('admin can use admin APIs → 200', (await call('GET', '/prospects', null, { cookie: admin.cookie })).status, 200)
+  check('team can use admin APIs → 200', (await call('GET', '/prospects', null, { cookie: team.cookie })).status, 200)
+  const denied = await call('GET', '/prospects', null, { cookie: noRole.cookie })
+  check('account without role → 403 FORBIDDEN', [denied.status, denied.json.error.code], [403, 'FORBIDDEN'])
+  await User.updateOne({ email: teamEmail }, { $unset: { role: 1 } })
+  check('removing a role takes effect immediately → 403', (await call('GET', '/prospects', null, { cookie: team.cookie })).status, 403)
 
-  // Rate limits (5 signups per hour, 10 logins per 15 minutes, per IP)
-  const signupStatuses = []
-  for (let i = 0; i < 2; i++) signupStatuses.push((await call('/auth/signup', { name: 'R', email: `rl${i}${email}`, password: 'short' })).status)
-  check('6th signup attempt in an hour → 429', signupStatuses.at(-1), 429)
+  // Removed routes
+  check('old public notes API is gone → 404', (await call('GET', '/notes')).status, 404)
+
+  // Rate limit: 10 logins per 15 minutes per IP. Keep trying until blocked, then confirm it was attempt 11.
   let last
-  for (let i = 0; i < 8; i++) last = await call('/auth/login', { email, password: 'wrongpass' })
-  check('11th login attempt in 15 minutes → 429', last.status, 429)
-  check('rate-limit error code', last.json.error.code, 'RATE_LIMITED')
+  for (let i = 0; i < 15 && last?.status !== 429; i++) last = await login(adminEmail, 'wrongpass')
+  check('login gets blocked → 429 RATE_LIMITED', [last.status, last.json.error.code], [429, 'RATE_LIMITED'])
+  check('blocked exactly on attempt 11', (await RateLimit.findOne({ key: /^login:/ })).count, 11)
 
   console.log('ALL AUTH TESTS PASSED')
 } finally {
-  // A RegExp object, not {$regex}: sanitizeFilter (rightly) rejects $-operators in filters
-  await User.deleteMany({ email: new RegExp(`${email.replace(/[.]/g, '\\.')}$`) })
-  await RateLimit.deleteMany({})
+  await cleanupTestUsers()
   server.close()
-  process.exit(process.exitCode ?? 0)
 }
+process.exit(0)

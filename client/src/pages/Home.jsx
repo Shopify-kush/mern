@@ -1,7 +1,5 @@
-import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import Navbar from '../components/Navbar'
-import { api } from '../api'
+import SiteHeader from '../components/SiteHeader'
 import { BRAND } from '../constants'
 
 const YEAR = new Date().getFullYear()
@@ -37,30 +35,16 @@ const FAQ = [
   { q: 'Will I be able to update the website myself?', a: 'Yes. We can set up an easy editor for your text and images, and show you how to use it.' },
 ]
 
-// Real numbers from this account's prospects (asks the API for a count; limit=1 keeps the response small)
-function useProspectStats() {
-  const [stats, setStats] = useState(null)
-  useEffect(() => {
-    const count = (status = '') => api(`/prospects?limit=1${status && `&status=${status}`}`).then((d) => d.total)
-    Promise.all([count(), count('Qualified'), count('Converted')])
-      .then(([total, qualified, converted]) => setStats({ total, qualified, converted }))
-      .catch(() => setStats(null))
-  }, [])
-  return stats
-}
-
 const primaryButton =
   'inline-block border-2 border-ink bg-ink px-8 py-4 text-center font-display text-xl uppercase tracking-wider text-cream shadow-[6px_6px_0_0_var(--color-accent)] transition hover:-translate-y-0.5 hover:shadow-[8px_8px_0_0_var(--color-accent)]'
 const secondaryButton =
   'inline-block border-2 border-ink px-8 py-4 text-center font-display text-xl uppercase tracking-wider transition hover:bg-ink hover:text-cream'
 
-export default function Home({ user, setUser }) {
-  const firstName = user.name.trim().split(' ')[0]
-  const stats = useProspectStats()
-
+// Public agency website: visitors don't need to log in
+export default function Home() {
   return (
     <div className="min-h-screen">
-      <Navbar user={user} setUser={setUser} />
+      <SiteHeader />
 
       {/* Hero */}
       <section className="mx-auto max-w-7xl px-4 pt-12 pb-16 sm:px-6 lg:pt-20">
@@ -94,32 +78,6 @@ export default function Home({ user, setUser }) {
           ))}
         </div>
       </div>
-
-      {/* Team workspace: real numbers from the Prospects module */}
-      <section className="mx-auto max-w-7xl px-4 pt-16 sm:px-6">
-        <div className="grid gap-6 border-2 border-ink bg-white p-6 sm:p-8 lg:grid-cols-[1fr_auto] lg:items-center">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-widest text-accent">Team workspace</p>
-            <h2 className="mt-2 font-display text-4xl uppercase leading-none sm:text-5xl">Welcome back, {firstName}</h2>
-            <p className="mt-2">Your pipeline of businesses that could use a better website.</p>
-          </div>
-          <dl className="grid grid-cols-3 gap-3 sm:gap-6">
-            {[
-              ['Prospects', stats?.total],
-              ['Qualified', stats?.qualified],
-              ['Converted', stats?.converted],
-            ].map(([label, value]) => (
-              <div key={label} className="border-2 border-ink px-4 py-3 text-center sm:px-6">
-                <dd className="font-display text-4xl sm:text-5xl">{value ?? '—'}</dd>
-                <dt className="text-[10px] font-bold uppercase tracking-widest sm:text-xs">{label}</dt>
-              </div>
-            ))}
-          </dl>
-          <Link to="/prospects" className={`${primaryButton} lg:col-span-2 lg:justify-self-start`}>
-            Find your next client →
-          </Link>
-        </div>
-      </section>
 
       {/* Services */}
       <section id="services" className="mx-auto max-w-7xl scroll-mt-24 px-4 py-20 sm:px-6">
@@ -194,12 +152,12 @@ export default function Home({ user, setUser }) {
           <h2 className="font-display text-5xl uppercase leading-none sm:text-7xl">
             Every business needs<br />a great website.
           </h2>
-          <Link
-            to="/prospects"
+          <a
+            href="#services"
             className="inline-block self-start border-2 border-ink bg-ink px-8 py-4 text-center font-display text-xl uppercase tracking-wider text-cream shadow-[6px_6px_0_0_var(--color-cream)] transition hover:-translate-y-0.5 lg:self-auto"
           >
-            Find who needs yours →
-          </Link>
+            See what we do →
+          </a>
         </div>
       </section>
 
@@ -222,7 +180,7 @@ export default function Home({ user, setUser }) {
               <li><a href="#services" className="hover:text-accent">What we do</a></li>
               <li><a href="#process" className="hover:text-accent">How we work</a></li>
               <li><a href="#faq" className="hover:text-accent">FAQ</a></li>
-              <li><Link to="/prospects" className="hover:text-accent">Prospects</Link></li>
+              <li><Link to="/login" className="hover:text-accent">Team login</Link></li>
             </ul>
           </div>
         </div>
