@@ -2,6 +2,7 @@ import express from 'express'
 import { connectDB } from './config/db.js'
 import authRouter from './routes/auth.js'
 import prospectsRouter from './routes/prospects.js'
+import enquiriesRouter from './routes/enquiries.js'
 import { requireAuth, requireRole } from './middleware/auth.js'
 import { STAFF_ROLES } from './models/User.js'
 import { ok, fail } from './utils/respond.js'
@@ -18,6 +19,7 @@ app.use('/api', async (req, res, next) => {
   next()
 })
 app.use('/api/auth', authRouter)
+app.use('/api/enquiries', enquiriesRouter) // public form (staff routes are added in Phase 3)
 app.use('/api/prospects', requireAuth, requireRole(...STAFF_ROLES), prospectsRouter) // staff only
 
 app.use('/api', (req, res) => fail(res, 404, 'Not found', 'NOT_FOUND'))

@@ -61,8 +61,8 @@ export default function Home() {
             homepage.
           </p>
           <div className="flex flex-wrap gap-4">
-            <a href="#services" className={primaryButton}>Our services</a>
-            <a href="#process" className={secondaryButton}>How we work</a>
+            <Link to="/start-project" className={primaryButton}>Start a project</Link>
+            <a href="#services" className={secondaryButton}>Our services</a>
           </div>
         </div>
       </section>
@@ -152,12 +152,12 @@ export default function Home() {
           <h2 className="font-display text-5xl uppercase leading-none sm:text-7xl">
             Every business needs<br />a great website.
           </h2>
-          <a
-            href="#services"
+          <Link
+            to="/start-project"
             className="inline-block self-start border-2 border-ink bg-ink px-8 py-4 text-center font-display text-xl uppercase tracking-wider text-cream shadow-[6px_6px_0_0_var(--color-cream)] transition hover:-translate-y-0.5 lg:self-auto"
           >
-            See what we do →
-          </a>
+            Start a project →
+          </Link>
         </div>
       </section>
 
@@ -180,6 +180,7 @@ export default function Home() {
               <li><a href="#services" className="hover:text-accent">What we do</a></li>
               <li><a href="#process" className="hover:text-accent">How we work</a></li>
               <li><a href="#faq" className="hover:text-accent">FAQ</a></li>
+              <li><Link to="/start-project" className="hover:text-accent">Start a project</Link></li>
               <li><Link to="/login" className="hover:text-accent">Team login</Link></li>
             </ul>
           </div>

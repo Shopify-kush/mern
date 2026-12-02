@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { api } from './api'
 import Home from './pages/Home'
+import StartProject from './pages/StartProject'
+import ThankYou from './pages/ThankYou'
 import Login from './pages/Login'
 import Dashboard from './pages/Dashboard'
 import Prospects from './pages/Prospects'
@@ -31,6 +33,8 @@ export default function App() {
       <Routes>
         {/* Public website: no login needed */}
         <Route path="/" element={<Home />} />
+        <Route path="/start-project" element={<StartProject />} />
+        <Route path="/thank-you" element={<ThankYou />} />
 
         {/* Team area */}
         <Route path="/login" element={user === undefined ? <Loading /> : user ? <Navigate to="/admin" replace /> : <Login setUser={setUser} />} />
