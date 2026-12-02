@@ -6,6 +6,7 @@ import Enquiry, {
 import { STAFF_ROLES } from '../models/User.js'
 import { requireAuth, requireRole } from '../middleware/auth.js'
 import { nextSeq } from '../models/Counter.js'
+import { notifyNewEnquiry } from '../services/notify.js'
 import { rateLimit } from '../middleware/rateLimit.js'
 import { ok, fail } from '../utils/respond.js'
 import { str, normalizeWebsite, escapeRegex } from '../utils/validate.js'
@@ -79,7 +80,10 @@ router.post('/', rateLimit({ name: 'enquiry', max: 10, windowMs: 60 * 60 * 1000 
   if (error) return fail(res, 400, error, 'VALIDATION_ERROR')
 
   const reference = `ENQ-${1000 + (await nextSeq('enquiry'))}`
-  await Enquiry.create({ ...data, reference, consentAt: new Date() })
+  const enquiry = await Enquiry.create({ ...data, reference, consentAt: new Date() })
+  // Saved first, then emailed. notifyNewEnquiry never throws and gives up after 5 seconds,
+  // so an email problem can't lose the enquiry or break the client's confirmation.
+  await notifyNewEnquiry(enquiry)
   ok(res, { reference }, 201) // only the reference goes back; the client already knows what they sent
 })
 

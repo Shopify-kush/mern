@@ -24,5 +24,9 @@ Every push to `main` deploys automatically. Environment variables on Vercel:
 | `MONGODB_URI` | ✓ | ✓ |
 | `MONGODB_DB` | `clientflow` | `clientflow_dev` |
 | `JWT_SECRET` | ✓ | ✓ (different value) |
+| `RESEND_API_KEY` | ✓ (optional: turns on enquiry emails) | |
+| `NOTIFY_EMAIL` | ✓ (who gets enquiry emails; comma-separated) | |
+
+Enquiry emails are sent with Resend. Without a verified domain, Resend only delivers to the address of the Resend account itself. To email other addresses, verify a domain in Resend and set `NOTIFY_FROM`, for example `Kep's <hello@yourdomain.com>`.
 
 Security headers (CSP, HSTS, nosniff and others) are set in `vercel.json`.
