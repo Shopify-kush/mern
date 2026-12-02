@@ -7,7 +7,7 @@ export default function Signup() {
   return (
     <AuthForm
       title="Create account"
-      tagline="Join and start building full-stack apps with MongoDB, Express, React and Node."
+      tagline="Create your team account and start finding businesses that need a better website."
       submitLabel="Sign up"
       fields={[
         { name: 'name', label: 'Name', type: 'text', autoComplete: 'name' },

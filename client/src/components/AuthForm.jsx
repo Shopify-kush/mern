@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { BRAND } from '../constants'
 
 // Shared layout for the Login and Signup pages: bold orange panel on the left, form on the right
 export default function AuthForm({ title, tagline, fields, submitLabel, onSubmit, footer, notice }) {
@@ -24,7 +25,7 @@ export default function AuthForm({ title, tagline, fields, submitLabel, onSubmit
     <main className="grid min-h-screen lg:grid-cols-2">
       {/* Brand panel (hidden on small screens to keep the form first) */}
       <section className="relative hidden overflow-hidden bg-accent p-12 text-ink lg:flex lg:flex-col lg:justify-between">
-        <Link to="/" className="font-display text-3xl uppercase tracking-wide">MERN/App</Link>
+        <Link to="/" className="font-display text-3xl uppercase tracking-wide">{BRAND}</Link>
         <h2 className="font-display text-8xl uppercase leading-[0.9] xl:text-9xl">
           Build.<br />Ship.<br />Repeat.
         </h2>
@@ -35,7 +36,7 @@ export default function AuthForm({ title, tagline, fields, submitLabel, onSubmit
       {/* Form */}
       <section className="flex items-center justify-center px-4 py-12 sm:px-8">
         <form onSubmit={handleSubmit} className="w-full max-w-md space-y-5">
-          <Link to="/" className="font-display text-2xl uppercase lg:hidden">MERN/App</Link>
+          <Link to="/" className="font-display text-2xl uppercase lg:hidden">{BRAND}</Link>
           <h1 className="font-display text-5xl uppercase leading-none sm:text-6xl">{title}</h1>
 
           {notice && (

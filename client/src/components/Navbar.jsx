@@ -1,5 +1,6 @@
 import { NavLink, useNavigate } from 'react-router-dom'
 import { api } from '../api'
+import { BRAND } from '../constants'
 
 const LINKS = [
   { to: '/', label: 'Home' },
@@ -18,9 +19,9 @@ export default function Navbar({ user, setUser }) {
 
   return (
     <header className="sticky top-0 z-20 border-b-2 border-ink bg-cream">
-      <nav className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-4 sm:px-6">
-        <NavLink to="/" className="font-display text-2xl uppercase tracking-wide">MERN/App</NavLink>
-        <div className="flex items-center gap-4 text-xs font-bold uppercase tracking-widest sm:gap-8 sm:text-sm">
+      <nav className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-4 sm:gap-4 sm:px-6">
+        <NavLink to="/" className="shrink-0 font-display text-lg uppercase tracking-wide sm:text-2xl">{BRAND}</NavLink>
+        <div className="flex items-center gap-3 text-[11px] font-bold uppercase tracking-wider sm:gap-8 sm:text-sm sm:tracking-widest">
           {LINKS.map((link) => (
             <NavLink
               key={link.to}
@@ -43,7 +44,7 @@ export default function Navbar({ user, setUser }) {
           </span>
           <button
             onClick={logout}
-            className="whitespace-nowrap border-2 border-ink px-3 py-2 text-xs font-bold uppercase tracking-widest transition hover:bg-ink hover:text-cream sm:px-4"
+            className="whitespace-nowrap border-2 border-ink px-2 py-1.5 text-[11px] sm:py-2 sm:text-xs font-bold uppercase tracking-wider transition hover:bg-ink hover:text-cream sm:px-4 sm:tracking-widest"
           >
             Log out
           </button>

@@ -8,7 +8,7 @@ export default function Login({ setUser }) {
   return (
     <AuthForm
       title="Welcome back"
-      tagline="Log in to pick up where you left off on your MERN journey."
+      tagline="Log in to manage your leads, prospects and client projects."
       notice={state?.notice}
       submitLabel="Log in"
       fields={[
