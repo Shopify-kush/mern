@@ -5,6 +5,7 @@ import User from '../models/User.js'
 import { requireAuth, COOKIE_NAME } from '../middleware/auth.js'
 import { rateLimit } from '../middleware/rateLimit.js'
 import { ok, fail } from '../utils/respond.js'
+import { str } from '../utils/validate.js'
 
 const router = Router()
 const SEVEN_DAYS = 7 * 24 * 60 * 60 * 1000
@@ -22,8 +23,6 @@ function sendLoginCookie(res, userId) {
   res.cookie(COOKIE_NAME, token, { ...cookieOptions, maxAge: SEVEN_DAYS })
 }
 
-// Anything that isn't a string (numbers, objects like {"$gt": ""}) becomes '' and fails validation
-const str = (v) => (typeof v === 'string' ? v.trim() : '')
 const invalid = (res, message) => fail(res, 400, message, 'VALIDATION_ERROR')
 
 const publicUser = (u) => ({ id: u._id, name: u.name, email: u.email, createdAt: u.createdAt })

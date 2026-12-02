@@ -1,6 +1,8 @@
 import express from 'express'
 import { connectDB } from './config/db.js'
 import authRouter from './routes/auth.js'
+import prospectsRouter from './routes/prospects.js'
+import { requireAuth } from './middleware/auth.js'
 import { ok, fail } from './utils/respond.js'
 
 const app = express()
@@ -15,6 +17,7 @@ app.use('/api', async (req, res, next) => {
   next()
 })
 app.use('/api/auth', authRouter)
+app.use('/api/prospects', requireAuth, prospectsRouter) // login required for every prospect route
 
 app.use('/api', (req, res) => fail(res, 404, 'Not found', 'NOT_FOUND'))
 

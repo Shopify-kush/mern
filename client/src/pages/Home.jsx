@@ -1,5 +1,5 @@
-import { useNavigate } from 'react-router-dom'
-import { api } from '../api'
+import { Link } from 'react-router-dom'
+import Navbar from '../components/Navbar'
 
 const YEAR = new Date().getFullYear()
 
@@ -17,56 +17,25 @@ const ROADMAP = [
   { title: 'Project setup + Tailwind', done: true },
   { title: 'MongoDB connection', done: true },
   { title: 'Signup & login with hashed passwords', done: true },
-  { title: 'Notes linked to each user (CRUD)', done: false },
+  { title: 'Prospect manager (CRUD)', done: true },
   { title: 'Profile edit & forgot password', done: false },
 ]
 
 const FAQ = [
   { q: 'Where is my password stored?', a: 'In MongoDB, but only as a bcrypt hash. Nobody, not even the database owner, can read the real password.' },
   { q: 'How does the app remember me?', a: 'After login the server sets a secure, httpOnly cookie with a signed token (JWT). It lasts 7 days.' },
-  { q: 'What should I build next?', a: 'Link notes to each user: create, read, update and delete notes that only the owner can see.' },
+  { q: 'What should I build next?', a: 'Notes on each prospect: call notes and follow-up dates, linked to the prospect they belong to.' },
 ]
 
 export default function Home({ user, setUser }) {
-  const navigate = useNavigate()
   const firstName = user.name.trim().split(' ')[0]
   const memberSince = user.createdAt
     ? new Date(user.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
     : '—'
 
-  async function logout() {
-    await api('/auth/logout', { method: 'POST' })
-    setUser(null)
-    navigate('/login')
-  }
-
   return (
     <div className="min-h-screen">
-      {/* Navbar */}
-      <header className="sticky top-0 z-20 border-b-2 border-ink bg-cream">
-        <nav className="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 sm:px-6">
-          <a href="#top" className="font-display text-2xl uppercase tracking-wide">MERN/App</a>
-          <div className="hidden items-center gap-8 text-sm font-bold uppercase tracking-widest md:flex">
-            <a href="#stack" className="hover:text-accent">Stack</a>
-            <a href="#roadmap" className="hover:text-accent">Roadmap</a>
-            <a href="#faq" className="hover:text-accent">FAQ</a>
-          </div>
-          <div className="flex items-center gap-3">
-            <span
-              aria-hidden="true"
-              className="flex h-10 w-10 items-center justify-center border-2 border-ink bg-accent font-display text-lg"
-            >
-              {firstName.charAt(0).toUpperCase()}
-            </span>
-            <button
-              onClick={logout}
-              className="border-2 border-ink px-4 py-2 text-xs font-bold uppercase tracking-widest transition hover:bg-ink hover:text-cream"
-            >
-              Log out
-            </button>
-          </div>
-        </nav>
-      </header>
+      <Navbar user={user} setUser={setUser} />
 
       {/* Hero */}
       <section id="top" className="mx-auto max-w-7xl px-4 pt-12 pb-16 sm:px-6 lg:pt-20">
@@ -81,12 +50,12 @@ export default function Home({ user, setUser }) {
           <p className="max-w-md text-lg">
             This page is protected. Only logged-in users can see it, and your password is stored as a secure hash.
           </p>
-          <a
-            href="#roadmap"
+          <Link
+            to="/prospects"
             className="inline-block border-2 border-ink bg-ink px-8 py-4 text-center font-display text-xl uppercase tracking-wider text-cream shadow-[6px_6px_0_0_var(--color-accent)] transition hover:-translate-y-0.5 hover:shadow-[8px_8px_0_0_var(--color-accent)]"
           >
-            See what's next
-          </a>
+            Manage prospects
+          </Link>
         </div>
       </section>
 

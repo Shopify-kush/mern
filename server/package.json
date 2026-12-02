@@ -4,7 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "node --env-file=.env tests/auth.test.mjs",
+    "test": "node --env-file=.env tests/auth.test.mjs && node --env-file=.env tests/prospects.test.mjs",
     "dev": "node --watch --env-file-if-exists=.env src/server.js",
     "start": "node src/server.js"
   },
