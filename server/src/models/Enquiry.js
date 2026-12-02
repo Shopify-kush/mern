@@ -33,8 +33,22 @@ const enquirySchema = new mongoose.Schema(
     description: { type: String, required: true, trim: true, maxlength: 3000 },
     source: { type: String, enum: [...SOURCES, ''], default: '' },
     consentAt: { type: Date, required: true }, // when the client agreed to be contacted
-    // Internal (admin side)
+    // Internal (admin side): never shown to the client
     status: { type: String, enum: ENQUIRY_STATUSES, default: 'New' },
+    dealValue: { type: Number, min: 0, default: null }, // agreed project price in ₹, set when Won
+    notes: {
+      type: [
+        new mongoose.Schema(
+          {
+            text: { type: String, required: true, trim: true, maxlength: 2000 },
+            author: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+            authorName: { type: String, required: true }, // kept so the note still shows a name if the user is removed
+          },
+          { timestamps: { createdAt: true, updatedAt: false } },
+        ),
+      ],
+      default: [],
+    },
   },
   { timestamps: true },
 )

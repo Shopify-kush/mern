@@ -3,7 +3,8 @@ import { api } from '../api'
 import { BRAND } from '../constants'
 
 const LINKS = [
-  { to: '/admin', label: 'Dashboard' },
+  { to: '/admin', label: 'Dashboard', end: true },
+  { to: '/admin/enquiries', label: 'Enquiries' },
   { to: '/admin/prospects', label: 'Prospects' },
 ]
 
@@ -19,17 +20,17 @@ export default function Navbar({ user, setUser }) {
 
   return (
     <header className="sticky top-0 z-20 border-b-2 border-ink bg-cream">
-      <nav className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-4 sm:gap-4 sm:px-6">
+      <nav className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 md:flex-nowrap md:gap-4 md:py-4">
         <NavLink to="/admin" className="flex shrink-0 items-center gap-2 font-display text-lg uppercase tracking-wide sm:text-2xl">
           {BRAND}
           <span className="bg-ink px-1.5 py-0.5 font-sans text-[10px] font-bold tracking-widest text-cream">Admin</span>
         </NavLink>
-        <div className="flex items-center gap-3 text-[11px] font-bold uppercase tracking-wider sm:gap-8 sm:text-sm sm:tracking-widest">
+        <div className="order-last flex w-full items-center justify-center gap-5 border-t border-ink/10 pt-2 text-[11px] font-bold uppercase tracking-wider sm:gap-8 sm:text-sm md:order-none md:w-auto md:border-0 md:pt-0 md:tracking-widest">
           {LINKS.map((link) => (
             <NavLink
               key={link.to}
               to={link.to}
-              end
+              end={link.end}
               className={({ isActive }) =>
                 isActive ? 'text-accent underline decoration-2 underline-offset-8' : 'hover:text-accent'
               }

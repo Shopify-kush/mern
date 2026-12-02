@@ -1,5 +1,5 @@
 // Run with: npm test
-import { app, RateLimit, client, check } from './helpers.mjs'
+import { app, RateLimit, client, check, createUser, cleanupTestUsers } from './helpers.mjs'
 const { default: Enquiry, ...server } = await import('../src/models/Enquiry.js')
 const ui = await import('../../client/src/enquiryOptions.js')
 
@@ -69,9 +69,50 @@ try {
   check('too many enquiries from one IP → 429', [last.status, last.json.error.code], [429, 'RATE_LIMITED'])
   check('blocked exactly on attempt 11', (await RateLimit.findOne({ key: /^enquiry:/ })).count, 11)
 
+  // ---------------- Admin panel (staff-only routes) ----------------
+  const login = async (role) => (await call('POST', '/auth/login', { email: await createUser(`enq${role ?? 'none'}`, role), password: 'secret123' })).cookie
+  const admin = await login('admin'), team = await login('team'), noRole = await login(undefined)
+  const ref = first.json.data.reference
+  const as = (cookie) => ({ cookie })
+
+  check('list without login → 401', (await call('GET', '/enquiries')).status, 401)
+  check('list as account without role → 403', (await call('GET', '/enquiries', null, as(noRole))).status, 403)
+  const list = await call('GET', `/enquiries?q=${encodeURIComponent(email)}`, null, as(team))
+  check('team can list; search by email finds all test enquiries', [list.status, list.json.data.total], [200, await Enquiry.countDocuments({ email })])
+  check('list view leaves out the long fields', ['description' in list.json.data.items[0], 'phone' in list.json.data.items[0]], [false, false])
+  check('search by reference', (await call('GET', `/enquiries?q=${ref}`, null, as(team))).json.data.items.map((e) => e.reference), [ref])
+  check('filter by project type', (await call('GET', `/enquiries?q=${encodeURIComponent(email)}&projectType=new-website`, null, as(team))).json.data.total, await Enquiry.countDocuments({ email, projectType: 'new-website' }))
+
+  const detail = await call('GET', `/enquiries/${ref.toLowerCase()}`, null, as(team))
+  check('detail by reference (any letter case) → full enquiry', [detail.status, detail.json.data.description, detail.json.data.phone], [200, valid.description, valid.phone])
+  check('unknown reference → 404', (await call('GET', '/enquiries/ENQ-999999999', null, as(team))).status, 404)
+  check('malformed reference → 400', (await call('GET', '/enquiries/hello', null, as(team))).status, 400)
+
+  const statsBefore = (await call('GET', '/enquiries/stats', null, as(team))).json.data
+  check('stats include this week and per-status counts', [typeof statsBefore.newThisWeek, typeof statsBefore.byStatus.New], ['number', 'number'])
+
+  check('update status → 200', (await call('PATCH', `/enquiries/${ref}`, { status: 'Contacted' }, as(team))).json.data.status, 'Contacted')
+  check('invalid status → 400', (await call('PATCH', `/enquiries/${ref}`, { status: 'Maybe' }, as(team))).status, 400)
+  check('deal value must be a whole number → 400', (await call('PATCH', `/enquiries/${ref}`, { dealValue: '50000' }, as(team))).status, 400)
+  const won = await call('PATCH', `/enquiries/${ref}`, { status: 'Won', dealValue: 150000 }, as(team))
+  check('mark as Won with deal value', [won.json.data.status, won.json.data.dealValue], ['Won', 150000])
+  const statsAfter = (await call('GET', '/enquiries/stats', null, as(team))).json.data
+  check('stats: Won count went up by 1', statsAfter.byStatus.Won, statsBefore.byStatus.Won + 1)
+  check('PATCH as account without role → 403', (await call('PATCH', `/enquiries/${ref}`, { status: 'Lost' }, as(noRole))).status, 403)
+
+  const note = await call('POST', `/enquiries/${ref}/notes`, { text: 'Called the client, sending proposal.' }, as(team))
+  check('add note → 201 with author name', [note.status, note.json.data.notes.at(-1).authorName, !!note.json.data.notes.at(-1).createdAt], [201, 'enqteam', true])
+  check('empty note → 400', (await call('POST', `/enquiries/${ref}/notes`, { text: '  ' }, as(team))).status, 400)
+  check('note too long → 400', (await call('POST', `/enquiries/${ref}/notes`, { text: 'x'.repeat(2001) }, as(team))).status, 400)
+
+  check('team cannot delete → 403', (await call('DELETE', `/enquiries/${ref}`, null, as(team))).status, 403)
+  check('admin can delete → 200', (await call('DELETE', `/enquiries/${ref}`, null, as(admin))).status, 200)
+  check('deleted enquiry is gone → 404', (await call('GET', `/enquiries/${ref}`, null, as(admin))).status, 404)
+
   console.log('ALL ENQUIRY TESTS PASSED')
 } finally {
   await Enquiry.deleteMany({ email })
+  await cleanupTestUsers()
   await RateLimit.deleteMany({})
   server_.close()
 }

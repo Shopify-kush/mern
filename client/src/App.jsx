@@ -7,6 +7,8 @@ import ThankYou from './pages/ThankYou'
 import Login from './pages/Login'
 import Dashboard from './pages/Dashboard'
 import Prospects from './pages/Prospects'
+import Enquiries from './pages/Enquiries'
+import EnquiryDetail from './pages/EnquiryDetail'
 import NoAccess from './pages/NoAccess'
 
 const Loading = () => <p className="flex min-h-screen items-center justify-center">Loading...</p>
@@ -39,6 +41,8 @@ export default function App() {
         {/* Team area */}
         <Route path="/login" element={user === undefined ? <Loading /> : user ? <Navigate to="/admin" replace /> : <Login setUser={setUser} />} />
         <Route path="/admin" element={staffOnly(<Dashboard user={user} setUser={setUser} />)} />
+        <Route path="/admin/enquiries" element={staffOnly(<Enquiries user={user} setUser={setUser} />)} />
+        <Route path="/admin/enquiries/:reference" element={staffOnly(<EnquiryDetail user={user} setUser={setUser} />)} />
         <Route path="/admin/prospects" element={staffOnly(<Prospects user={user} setUser={setUser} />)} />
 
         {/* Old addresses */}

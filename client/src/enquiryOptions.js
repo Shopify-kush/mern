@@ -56,3 +56,6 @@ export const SOURCES = [
   { value: 'referral', label: 'Recommended by someone' },
   { value: 'other', label: 'Other' },
 ]
+
+// Turns a stored value ("1l-3l") into what people read ("₹1 – 3 lakh")
+export const labelOf = (options, value) => options.find((o) => o.value === value)?.label ?? value ?? '—'
