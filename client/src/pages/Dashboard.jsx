@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Navbar from '../components/Navbar'
+import Analytics from '../components/Analytics'
 import { api } from '../api'
 import { STATUSES, ENQUIRY_STATUS_COLORS } from '../constants'
 import { PROJECT_TYPES, BUDGETS, labelOf } from '../enquiryOptions'
 import { formatDate } from '../format'
 
-// Admin home. Phase 4 adds charts here.
+// Admin home: what needs attention, analytics charts, and the prospects pipeline
 export default function Dashboard({ user, setUser }) {
   const firstName = user.name.trim().split(' ')[0]
   const [counts, setCounts] = useState(null) // { total, New: n, Qualified: n, ... }
@@ -76,6 +77,8 @@ export default function Dashboard({ user, setUser }) {
             </ul>
           </div>
         </section>
+
+        <Analytics />
 
         {/* Prospects overview */}
         <section className="mt-10">

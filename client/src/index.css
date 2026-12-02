@@ -10,6 +10,12 @@
   --color-accent: #ff5a1f;
   --color-accent-dark: #e14a12;
 
+  /* Charts (validated for colour-blind separation and contrast on white cards) */
+  --color-chart-blue: #257de0; /* series 1 when two series share a chart (revenue) */
+  --color-grid: #e7e7e7; /* hairline gridlines */
+  --color-axis: #c2c2c2; /* zero baseline */
+  --color-muted: #666666; /* axis ticks, legend, secondary chart text */
+
   --animate-marquee: marquee 25s linear infinite;
   @keyframes marquee {
     from { transform: translateX(0); }

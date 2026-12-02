@@ -36,6 +36,8 @@ const enquirySchema = new mongoose.Schema(
     // Internal (admin side): never shown to the client
     status: { type: String, enum: ENQUIRY_STATUSES, default: 'New' },
     dealValue: { type: Number, min: 0, default: null }, // agreed project price in ₹, set when Won
+    cost: { type: Number, min: 0, default: null }, // what delivering the project costs you in ₹ (profit = dealValue - cost)
+    wonAt: { type: Date, default: null }, // when it was marked Won: revenue is counted in that month
     notes: {
       type: [
         new mongoose.Schema(
@@ -55,5 +57,6 @@ const enquirySchema = new mongoose.Schema(
 
 enquirySchema.index({ createdAt: -1 })
 enquirySchema.index({ status: 1, createdAt: -1 })
+enquirySchema.index({ status: 1, wonAt: -1 })
 
 export default mongoose.models.Enquiry || mongoose.model('Enquiry', enquirySchema)

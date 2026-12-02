@@ -113,6 +113,116 @@ router.get('/stats', staff, async (req, res) => {
   ok(res, { total: groups.reduce((sum, g) => sum + g.count, 0), newThisWeek, byStatus })
 })
 
+// ---------------------------------------------------------------------------
+// ANALYTICS: GET /api/enquiries/analytics?range=30d|90d|12m|all
+// Everything the dashboard charts need, in one request. Dates are grouped in India time (IST).
+// ---------------------------------------------------------------------------
+const RANGES = { '30d': { days: 30, unit: 'week' }, '90d': { days: 90, unit: 'week' }, '12m': { months: 12, unit: 'month' }, all: { unit: 'month' } }
+const IST_OFFSET = 330 * 60 * 1000 // India has no daylight saving, so a fixed +5:30 offset is exact
+const TZ = 'Asia/Kolkata'
+
+// Start of the week (Monday) or month that `date` falls in, in IST. Must match $dateTrunc below.
+export function bucketStart(date, unit) {
+  const d = new Date(date.getTime() + IST_OFFSET) // shifted so the UTC getters read Indian wall-clock time
+  if (unit === 'month') d.setUTCDate(1)
+  else d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7))
+  d.setUTCHours(0, 0, 0, 0)
+  return new Date(d.getTime() - IST_OFFSET)
+}
+function nextBucket(start, unit) {
+  const d = new Date(start.getTime() + IST_OFFSET)
+  if (unit === 'month') d.setUTCMonth(d.getUTCMonth() + 1)
+  else d.setUTCDate(d.getUTCDate() + 7)
+  return new Date(d.getTime() - IST_OFFSET)
+}
+const truncate = (field, unit) => ({ $dateTrunc: { date: field, unit, timezone: TZ, startOfWeek: 'monday' } })
+// Counts per value, keeping every allowed value (zeros included) in the given order
+const countsFor = (groups, values) => values.map((value) => ({ value, count: groups.find((g) => g._id === value)?.count ?? 0 }))
+
+router.get('/analytics', staff, async (req, res) => {
+  const rangeKey = RANGES[req.query.range] ? req.query.range : '12m'
+  const { days, months, unit } = RANGES[rangeKey]
+  const now = new Date()
+
+  // Where the range starts
+  let from = null
+  if (days) from = new Date(now.getTime() - days * 24 * 60 * 60 * 1000)
+  if (months) {
+    from = bucketStart(now, 'month')
+    for (let i = 1; i < months; i++) from = bucketStart(new Date(from.getTime() - 1), 'month') // back to the 1st, 11 times
+  }
+  if (!from) from = (await Enquiry.findOne().sort({ createdAt: 1 }).select('createdAt').lean())?.createdAt ?? now
+
+  const wonDate = { $ifNull: ['$wonAt', '$updatedAt'] } // older Won enquiries have no wonAt
+  const [[enq], money] = await Promise.all([
+    Enquiry.aggregate([
+      { $match: { createdAt: { $gte: from } } },
+      {
+        $facet: {
+          overTime: [{ $group: { _id: truncate('$createdAt', unit), count: { $sum: 1 } } }],
+          byStatus: [{ $group: { _id: '$status', count: { $sum: 1 } } }],
+          byProjectType: [{ $group: { _id: '$projectType', count: { $sum: 1 } } }],
+          byCompanyType: [{ $group: { _id: '$companyType', count: { $sum: 1 } } }],
+          byBudget: [{ $group: { _id: '$budget', count: { $sum: 1 } } }],
+        },
+      },
+    ]),
+    Enquiry.aggregate([
+      { $match: { status: 'Won' } },
+      { $addFields: { wonDate } },
+      { $match: { wonDate: { $gte: from } } },
+      {
+        $group: {
+          _id: truncate('$wonDate', unit),
+          revenue: { $sum: { $ifNull: ['$dealValue', 0] } },
+          cost: { $sum: { $ifNull: ['$cost', 0] } },
+          deals: { $sum: 1 },
+          withoutValue: { $sum: { $cond: [{ $eq: [{ $ifNull: ['$dealValue', null] }, null] }, 1, 0] } },
+          withoutCost: { $sum: { $cond: [{ $eq: [{ $ifNull: ['$cost', null] }, null] }, 1, 0] } },
+        },
+      },
+    ]),
+  ])
+
+  // Every bucket in the range, including empty ones, so charts show gaps honestly
+  const buckets = []
+  for (let b = bucketStart(from, unit); b <= now; b = nextBucket(b, unit)) buckets.push(b)
+  const find = (list, b) => list.find((g) => g._id.getTime() === b.getTime())
+  const overTime = buckets.map((b) => ({ start: b, enquiries: find(enq.overTime, b)?.count ?? 0 }))
+  const moneyOverTime = buckets.map((b) => {
+    const m = find(money, b)
+    return { start: b, revenue: m?.revenue ?? 0, cost: m?.cost ?? 0, profit: (m?.revenue ?? 0) - (m?.cost ?? 0), deals: m?.deals ?? 0 }
+  })
+
+  const byStatus = countsFor(enq.byStatus, ENQUIRY_STATUSES)
+  const status = Object.fromEntries(byStatus.map((s) => [s.value, s.count]))
+  const sum = (key) => money.reduce((total, m) => total + m[key], 0)
+  const revenue = sum('revenue'), cost = sum('cost'), deals = sum('deals')
+
+  ok(res, {
+    range: rangeKey,
+    unit,
+    from,
+    totals: {
+      enquiries: byStatus.reduce((t, s) => t + s.count, 0),
+      // Of the enquiries from this period that were decided (won or lost), how many were won
+      winRate: status.Won + status.Lost > 0 ? status.Won / (status.Won + status.Lost) : null,
+      revenue, cost, profit: revenue - cost, deals,
+      avgDeal: deals - sum('withoutValue') > 0 ? Math.round(revenue / (deals - sum('withoutValue'))) : null,
+      wonWithoutValue: sum('withoutValue'),
+      wonWithoutCost: sum('withoutCost'),
+    },
+    overTime,
+    money: moneyOverTime,
+    byStatus,
+    // Ranked: biggest first, zero rows dropped
+    byProjectType: countsFor(enq.byProjectType, PROJECT_TYPES).filter((r) => r.count).sort((a, b) => b.count - a.count),
+    byCompanyType: countsFor(enq.byCompanyType, COMPANY_TYPES).filter((r) => r.count).sort((a, b) => b.count - a.count),
+    // Budgets keep their natural low → high order
+    byBudget: countsFor(enq.byBudget, BUDGETS),
+  })
+})
+
 // LIST: GET /api/enquiries?q=&status=&projectType=&sort=newest|oldest&page=1&limit=10
 router.get('/', staff, async (req, res) => {
   const filter = {}
@@ -143,21 +253,30 @@ router.get('/:reference', staff, async (req, res) => {
   if (enquiry) ok(res, enquiry)
 })
 
-// UPDATE STATUS / DEAL VALUE: PATCH /api/enquiries/ENQ-1001  { status?, dealValue? }
+// null clears a money field; otherwise a whole number of rupees up to ₹100 crore
+const isRupees = (v) => v === null || (Number.isInteger(v) && v >= 0 && v <= 1e9)
+
+// UPDATE: PATCH /api/enquiries/ENQ-1001  { status?, dealValue?, cost? }
 router.patch('/:reference', staff, async (req, res) => {
-  const { status, dealValue } = req.body ?? {}
-  if (status === undefined && dealValue === undefined) return fail(res, 400, 'Nothing to update', 'VALIDATION_ERROR')
+  const { status, dealValue, cost } = req.body ?? {}
+  if (status === undefined && dealValue === undefined && cost === undefined) {
+    return fail(res, 400, 'Nothing to update', 'VALIDATION_ERROR')
+  }
   if (status !== undefined && !ENQUIRY_STATUSES.includes(status)) {
     return fail(res, 400, `Status must be one of: ${ENQUIRY_STATUSES.join(', ')}`, 'VALIDATION_ERROR')
   }
-  // null clears it; otherwise a whole number of rupees up to ₹100 crore
-  if (dealValue !== undefined && dealValue !== null && !(Number.isInteger(dealValue) && dealValue >= 0 && dealValue <= 1e9)) {
-    return fail(res, 400, 'Deal value must be a whole number of rupees', 'VALIDATION_ERROR')
-  }
+  if (dealValue !== undefined && !isRupees(dealValue)) return fail(res, 400, 'Deal value must be a whole number of rupees', 'VALIDATION_ERROR')
+  if (cost !== undefined && !isRupees(cost)) return fail(res, 400, 'Cost must be a whole number of rupees', 'VALIDATION_ERROR')
+
   const enquiry = await findByReference(req, res)
   if (!enquiry) return
-  if (status !== undefined) enquiry.status = status
+  if (status !== undefined && status !== enquiry.status) {
+    // Revenue is counted in the month the deal was won, so remember when that happened
+    enquiry.wonAt = status === 'Won' ? new Date() : null
+    enquiry.status = status
+  }
   if (dealValue !== undefined) enquiry.dealValue = dealValue
+  if (cost !== undefined) enquiry.cost = cost
   await enquiry.save()
   ok(res, enquiry)
 })

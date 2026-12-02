@@ -32,11 +32,12 @@ export default function EnquiryDetail({ user, setUser }) {
   const [error, setError] = useState('')
   const [note, setNote] = useState('')
   const [deal, setDeal] = useState('')
+  const [cost, setCost] = useState('')
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
     api(`/enquiries/${reference}`)
-      .then((e) => { setEnquiry(e); setDeal(e.dealValue ?? '') })
+      .then((e) => { setEnquiry(e); setDeal(e.dealValue ?? ''); setCost(e.cost ?? '') })
       .catch((err) => setError(err.message))
   }, [reference])
 
@@ -56,9 +57,10 @@ export default function EnquiryDetail({ user, setUser }) {
   }
 
   const changeStatus = (status) => save(() => api(`/enquiries/${reference}`, { method: 'PATCH', body: { status } }))
+  const toRupees = (v) => (v === '' ? null : Number(v)) // empty box clears the value
   const saveDeal = (e) => {
     e.preventDefault()
-    save(() => api(`/enquiries/${reference}`, { method: 'PATCH', body: { dealValue: deal === '' ? null : Number(deal) } }))
+    save(() => api(`/enquiries/${reference}`, { method: 'PATCH', body: { dealValue: toRupees(deal), cost: toRupees(cost) } }))
   }
   async function addNote(e) {
     e.preventDefault()
@@ -183,26 +185,38 @@ export default function EnquiryDetail({ user, setUser }) {
                     </select>
                   </label>
 
-                  {/* Deal value: shown once the enquiry is won (used later for revenue and profit charts) */}
-                  {(enquiry.status === 'Won' || enquiry.dealValue != null) && (
-                    <form onSubmit={saveDeal} className="mt-5 border-t-2 border-ink/10 pt-4">
-                      <label className="block">
-                        <span className="text-xs font-bold uppercase tracking-widest">Deal value (₹)</span>
-                        <input
-                          type="number"
-                          min="0"
-                          max="1000000000"
-                          step="1"
-                          inputMode="numeric"
-                          placeholder="e.g. 150000"
-                          value={deal}
-                          onChange={(e) => setDeal(e.target.value)}
-                          className="mt-2 w-full border-2 border-ink bg-white px-3 py-2.5 outline-none focus:shadow-[4px_4px_0_0_var(--color-ink)]"
-                        />
-                      </label>
-                      {enquiry.dealValue != null && <p className="mt-1 text-sm">Saved: <strong>{formatRupees(enquiry.dealValue)}</strong></p>}
-                      <button disabled={busy} className="mt-3 border-2 border-ink px-4 py-2 text-xs font-bold uppercase tracking-widest hover:bg-ink hover:text-cream disabled:opacity-60">
-                        Save deal value
+                  {/* Money: shown once the enquiry is won. Feeds the revenue and profit charts on the dashboard. */}
+                  {(enquiry.status === 'Won' || enquiry.dealValue != null || enquiry.cost != null) && (
+                    <form onSubmit={saveDeal} className="mt-5 space-y-3 border-t-2 border-ink/10 pt-4">
+                      {[
+                        ['Deal value (₹)', 'What the client pays', deal, setDeal, 'e.g. 150000'],
+                        ['Project cost (₹)', 'What delivering it costs you', cost, setCost, 'e.g. 90000'],
+                      ].map(([label, hint, value, setValue, placeholder]) => (
+                        <label key={label} className="block">
+                          <span className="text-xs font-bold uppercase tracking-widest">{label}</span>
+                          <span className="block text-xs text-muted">{hint}</span>
+                          <input
+                            type="number"
+                            min="0"
+                            max="1000000000"
+                            step="1"
+                            inputMode="numeric"
+                            placeholder={placeholder}
+                            value={value}
+                            onChange={(e) => setValue(e.target.value)}
+                            className="mt-1 w-full border-2 border-ink bg-white px-3 py-2.5 outline-none focus:shadow-[4px_4px_0_0_var(--color-ink)]"
+                          />
+                        </label>
+                      ))}
+                      {enquiry.dealValue != null && (
+                        <p className="text-sm">
+                          {enquiry.cost != null
+                            ? <>{enquiry.dealValue - enquiry.cost < 0 ? 'Loss' : 'Profit'}: <strong>{formatRupees(enquiry.dealValue - enquiry.cost)}</strong></>
+                            : <>Add the cost to see this project's profit.</>}
+                        </p>
+                      )}
+                      <button disabled={busy} className="border-2 border-ink px-4 py-2 text-xs font-bold uppercase tracking-widest hover:bg-ink hover:text-cream disabled:opacity-60">
+                        Save amounts
                       </button>
                     </form>
                   )}
