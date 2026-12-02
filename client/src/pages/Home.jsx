@@ -1,6 +1,8 @@
 import { useNavigate } from 'react-router-dom'
 import { api } from '../api'
 
+const YEAR = new Date().getFullYear()
+
 const TICKER = ['MongoDB', 'Express', 'React', 'Node.js', 'Tailwind', 'Vercel']
 
 const STACK = [
@@ -202,7 +204,7 @@ export default function Home({ user, setUser }) {
           </div>
         </div>
         <p className="border-t-2 border-ink py-4 text-center text-xs font-bold uppercase tracking-widest">
-          © {new Date().getFullYear()} MERN/App
+          © {YEAR} MERN/App
         </p>
       </footer>
     </div>
